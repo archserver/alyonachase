@@ -1,0 +1,87 @@
+:root {
+  --ink: #2b2419; --paper: #faf6ee; --card: #ffffff; --line: #e4dcc9;
+  --accent: #7a1f1f; --accent-soft: #f3e6e6; --gold: #b98a2e;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Georgia, 'Times New Roman', serif; background: var(--paper); color: var(--ink); line-height: 1.55; }
+main { max-width: 900px; margin: 0 auto; padding: 1.2rem; }
+.site-header { display: flex; justify-content: space-between; align-items: center; padding: .8rem 1.2rem; background: var(--accent); color: #fff; }
+.site-header a { color: #fff; text-decoration: none; margin-left: 1rem; }
+.site-header .brand { font-size: 1.2rem; margin-left: 0; letter-spacing: .5px; }
+.site-footer { text-align: center; padding: 2rem 1rem; color: #8a7f6a; font-style: italic; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.2rem; margin: 1rem 0; }
+h1, h2, h3 { line-height: 1.2; }
+.votd-label { text-transform: uppercase; letter-spacing: 2px; font-size: .75rem; color: var(--gold); margin: 0 0 .3rem; }
+.votd blockquote { margin: 0; font-size: 1.1rem; font-style: italic; }
+.votd-ref { color: var(--accent); font-weight: bold; margin: .4rem 0 0; }
+.linkbtn { background: none; border: none; color: var(--accent); cursor: pointer; text-decoration: underline; font: inherit; padding: 0; }
+.hero { text-align: center; padding: 1.5rem 0; }
+.video-card iframe { width: 100% !important; max-width: 560px; height: 314px; border: 0; border-radius: 6px; }
+.video-card-body h3 { margin: .6rem 0 .2rem; }
+.ref-chip { color: var(--accent); font-weight: bold; margin: 0; text-decoration: none; }
+.refs { margin: 0; }
+.video-card-body h3 a { color: inherit; text-decoration: none; }
+a.chip { text-decoration: none; }
+.chip.active { background: var(--accent); color: #fff; border: 1px solid var(--accent); }
+.active-filters { margin: .5rem 0; display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.votd-tr { color: #8a7f6a; font-weight: normal; font-size: .85rem; }
+/* Verse text fades in when the browser has loaded it (see public/js/votd.js) */
+.votd {
+  & .votd-text { transition: opacity .5s ease; }
+  &[data-state="loading"] .votd-text { opacity: .45; }
+  &[data-state="error"] .votd-text { font-style: normal; font-size: .95rem; color: #8a7f6a; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .votd .votd-text { transition: none; }
+}
+.votd-msg { margin: .5rem 0 0; }
+.votd-video { margin: .4rem 0 0; font-size: .9rem; }
+.filter-row { display: flex; flex-wrap: wrap; gap: .8rem; align-items: end; width: 100%; }
+.filter-row .grow { flex: 1 1 14rem; }
+.filter-row .grow input { width: 100%; }
+.filters select:disabled { opacity: .5; }
+.tag-pick { border: 1px solid var(--line); border-radius: 8px; display: flex; flex-wrap: wrap; gap: .3rem 1rem; width: 100%; }
+.tag-pick .check { font-size: .85rem; flex-direction: row; }
+.tag-pick .match { flex-direction: row; align-items: center; gap: .4rem; }
+.pager { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; margin: 1.5rem 0; }
+.pager a, .pager span { padding: .2rem .6rem; border: 1px solid var(--line); border-radius: 6px; text-decoration: none; color: var(--accent); background: #fff; }
+.pager .current { background: var(--accent); color: #fff; border-color: var(--accent); }
+.two-col { display: grid; grid-template-columns: 1fr; gap: 0 1rem; }
+@media (min-width: 720px) { .two-col { grid-template-columns: 1fr 1fr; } }
+.book-list { list-style: none; padding: 0; margin: 0; columns: 2; }
+.book-list li { padding: .15rem 0; break-inside: avoid; }
+.book-list a { color: var(--accent); text-decoration: none; }
+.book-list li.empty a { color: #a59a85; }
+.count { font-family: Verdana, sans-serif; font-size: .72rem; color: #8a7f6a; }
+.ch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.2rem, 1fr)); gap: .4rem; }
+.ch-cell { display: flex; flex-direction: column; align-items: center; padding: .4rem 0; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: #a59a85; text-decoration: none; }
+.ch-cell.has { color: var(--accent); border-color: var(--accent); font-weight: bold; }
+.ch-cell small { font-size: .65rem; font-weight: normal; }
+.tag-cloud { display: flex; flex-wrap: wrap; gap: .5rem; }
+.desc { margin: .4rem 0; }
+.chip { display: inline-block; font-size: .78rem; padding: .1rem .6rem; border-radius: 999px; margin-right: .25rem; font-family: Verdana, sans-serif; }
+.chip.subject { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); }
+.chip.tag { background: #eee9db; color: #5c5340; }
+.filters { display: flex; flex-wrap: wrap; gap: .8rem; align-items: end; }
+.filters label { display: flex; flex-direction: column; font-size: .8rem; gap: .2rem; }
+.filters select, .filters input { font: inherit; padding: .3rem .5rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.grid { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+@media (min-width: 720px) { .grid { grid-template-columns: 1fr 1fr; } }
+.login-card { max-width: 380px; margin: 3rem auto; }
+.admin-form label { display: block; margin: .7rem 0; }
+.admin-form input[type=text], .admin-form input[type=url], .admin-form input[type=password],
+.admin-form textarea, .admin-form select { width: 100%; font: inherit; padding: .45rem .6rem; border: 1px solid var(--line); border-radius: 6px; }
+.admin-form fieldset { border: 1px solid var(--line); border-radius: 8px; }
+.ref-row { display: flex; gap: .6rem; align-items: end; flex-wrap: wrap; }
+.ref-row label { display: flex; flex-direction: column; font-size: .78rem; }
+.ref-row select { min-width: 4.5rem; }
+.hint { color: #8a7f6a; font-size: .8rem; }
+.check { display: flex; gap: .5rem; align-items: center; }
+button { background: var(--accent); color: #fff; border: none; border-radius: 6px; padding: .55rem 1.2rem; font: inherit; cursor: pointer; }
+.linkbtn { background: none; color: var(--accent); padding: 0; border: none; }
+.linkbtn.danger { color: #9c2020; }
+.error { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); padding: .5rem .8rem; border-radius: 6px; }
+.admin-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.admin-table th, .admin-table td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+.admin-table .actions { display: flex; gap: .6rem; align-items: center; }
+.inline { display: inline; }

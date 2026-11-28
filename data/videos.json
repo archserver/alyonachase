@@ -1,0 +1,27 @@
+[
+ {
+  "id": 1,
+  "title": "Sample video — replace me",
+  "description": "Edit or delete this sample from /admin, then add your first real video.",
+  "facebook_url": "https://www.facebook.com/watch/?v=10153231379946729",
+  "facebook_video_id": "10153231379946729",
+  "presenter_id": null,
+  "subject_id": 1,
+  "tags": [
+   "faith",
+   "love"
+  ],
+  "scriptures": [
+   {
+    "book_id": 43,
+    "chapter_start": 3,
+    "verse_start": 16,
+    "chapter_end": null,
+    "verse_end": null
+   }
+  ],
+  "featured": true,
+  "published_at": 1763100000000,
+  "updated_at": 1763100000000
+ }
+]
