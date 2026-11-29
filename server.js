@@ -21,7 +21,7 @@ const V = require('./views');
 
 const ROOT = __dirname;
 
-// ---------- tiny .env loader (no dependency) ----------
+// .env loader (no dependency) 
 function loadEnv() {
   try {
     for (const line of fs.readFileSync(path.join(ROOT, '.env'), 'utf8').split('\n')) {
@@ -31,7 +31,7 @@ function loadEnv() {
   } catch (_) {}
 }
 
-// ---------- auth: scrypt hash ----------
+// auth: scrypt hash 
 function verifyPassword(password, stored) {
   // stored format: scrypt$N$r$p$salt_hex$hash_hex
   try {
@@ -49,7 +49,7 @@ function createApp(opts = {}) {
   const books = createStore(path.join(ROOT, 'data')).load('books.json');
   const scripture = createScripture(books);
 
-  // ---------- data (fails loudly on a corrupt file) ----------
+  // data
   let videos = store.load('videos.json', []);
   let subjects = store.load('subjects.json', []);
   let tags = store.load('tags.json', []);
@@ -65,7 +65,7 @@ function createApp(opts = {}) {
   const filter = createFilter({ scripture, getSubjects: () => subjects, getTags: () => tags });
   const votd = createVotd({ store, scripture, getVideos: () => videos, now: opts.now });
 
-  // ---------- view helpers ----------
+  // view helpers
   /** A video plus display fields; nothing derived is ever stored. */
   const decorate = v => v && ({
     ...v,
@@ -75,7 +75,7 @@ function createApp(opts = {}) {
   });
   const byScriptureDesc = (a, b) => scripture.sortKey((b.scriptures || [])[0]) - scripture.sortKey((a.scriptures || [])[0]);
 
-  // ---------- session cookie (signed, HttpOnly) ----------
+  // session cookie (signed, HttpOnly)
   const SECRET = process.env.SESSION_SECRET || 'dev-secret-change-me';
   const sign = v => crypto.createHmac('sha256', SECRET).update(v).digest('hex');
   function makeSession() {
@@ -91,7 +91,7 @@ function createApp(opts = {}) {
     return +exp > Date.now();
   }
 
-  // ---------- login rate limiting ----------
+  // login rate limiting
   // 5 failed attempts per IP -> 15 minute lockout; 1s delay on every attempt.
   const attempts = new Map();
   const checkLock = ip => {
@@ -104,8 +104,9 @@ function createApp(opts = {}) {
     attempts.set(ip, a);
   };
 
-  // ---------- app ----------
+  // app
   const app = express();
+  app.disable('x-powered-by'); // remove server software identification
   app.use(express.urlencoded({ extended: true }));
   app.use(express.static(path.join(ROOT, 'public')));
 
@@ -114,13 +115,13 @@ function createApp(opts = {}) {
     if (checkSession(c && c.slice(8))) return next();
     res.redirect('/login');
   };
-  /** Today's scheduled verse for the page (the browser fetches its text). */
+  /** Today's scheduled verse for the page (the browser fetches text). */
   const today = () => {
     const day = votd.get();
     return { ...day, video: decorate(day.video) };
   };
 
-  // ---------- public routes ----------
+  // public routes
   app.get('/', (req, res) => {
     const featured = videos.find(v => v.featured)
       || [...videos].sort((a, b) => (b.published_at || 0) - (a.published_at || 0))[0];
@@ -163,7 +164,7 @@ function createApp(opts = {}) {
     res.send(V.tagIndex({ tags, counts: filter.tagCounts(videos) }));
   });
 
-  // ---------- auth routes ----------
+  // auth routes
   app.get('/login', (req, res) => res.send(V.login({ error: null, lock: 0 })));
   app.post('/login', (req, res) => {
     const ip = req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.socket.remoteAddress || '?';
@@ -185,8 +186,8 @@ function createApp(opts = {}) {
     res.redirect('/');
   });
 
-  // ---------- admin routes ----------
-  // (Single-passage form for now; the multi-passage editor and other admin fixes are Week 6.)
+  // admin routes 
+  // Single-passage form; the multi-passage editor and other admin fixes are scheduled Week 6
   const adminCtx = extra => ({
     videos: [...videos].sort(byScriptureDesc).map(decorate), subjects, tags, books, edit: null, ...extra
   });

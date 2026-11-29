@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// One-time (re-runnable) script: adds `testament` and `aliases` to data/books.json.
+// One-time script: adds `testament` and `aliases` to data/books.json.
 // Usage: node scripts/add-book-metadata.js
 'use strict';
 const fs = require('fs');
@@ -40,6 +40,6 @@ const out = books.map(b => ({
   chapter_count: b.chapter_count,
   verses: b.verses
 }));
-// Compact layout: one book per line keeps the file readable (~70 lines instead of 1,800).
+// Compact layout: one book per line 
 fs.writeFileSync(FILE, '[\n' + out.map(b => ' ' + JSON.stringify(b)).join(',\n') + '\n]\n');
 console.log(`Updated ${out.length} books in ${FILE}`);

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Converts data/videos.json and data/tags.json to the v2 format (see README "Video record format").
-// Backs both files up first. Safe to run more than once. The server also does this automatically
+// Converts data/videos.json and data/tags.json to the v2 format .
+// Backs both files. Safe to run more than once. The server does this automatically
 // on startup when it finds old-format data.
 // Usage: node scripts/migrate-data.js [dataDir]
 'use strict';

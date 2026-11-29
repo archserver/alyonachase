@@ -120,7 +120,7 @@ function pager({ page: p, pages, url }) {
 ${p > 1 ? `<a href="${esc(url({ page: p - 1 }))}">‹ Prev</a>` : ''} ${items.join(' ')} ${p < pages ? `<a href="${esc(url({ page: p + 1 }))}">Next ›</a>` : ''}</nav>`;
 }
 
-// ---------- admin form (single passage; multi-passage editor is Week 6) ----------
+// admin form single passage; multi-passage editor is scheduled Week 6
 function videoForm(books, subjects, tags, edit, error, draft) {
   const d = draft || edit || {};
   const r = (d.scriptures || [])[0] || {};
@@ -158,7 +158,7 @@ function videoForm(books, subjects, tags, edit, error, draft) {
 ${cascadeScript(books, { book: 'f-book', pairs: [['f-cs', 'f-vs'], ['f-ce', 'f-ve']], endFallback: ['f-cs', 'f-ce', 'f-ve'] })}`;
 }
 
-// ---------- pages ----------
+// pages
 const views = {
   home({ votd, featured, subjects, total }) {
     return page('Home', `

@@ -1,19 +1,20 @@
 /*
  * Verse of the day: browser side.
- * The server renders the card with the scheduled verse in data-* attributes
- * (data-ref, data-translation, data-date). This module fetches the verse text from
- * bible-api.com in the background, caches it in localStorage, and fills in the card.
- * The page never waits on the API; if the API is slow or down, the card retries a
- * few times and then shows a friendly fallback.
+ * The server renders the card with the scheduled verse in data
+ * attributes (data-ref, data-translation, data-date).
+ * Fetches the verse text from bible-api.com in the background
+ * caches it in localStorage, and fills in the card.
+ * The page never waits on the API; if the API is slow or down
+ * the card retries a few times and then shows a fallback.
  */
 
 export const PREVIEW_CHARS = 160; // preview length when the verse is long
-export const TRUNCATE_OVER = 180; // only shorten verses longer than this (avoid hiding a few words)
+export const TRUNCATE_OVER = 180; // only shorten verses longer than this 
 const API_BASE = 'https://bible-api.com/';
 const CACHE_PREFIX = 'votd:';
-const CACHE_LIMIT = 30; // verse texts kept in localStorage
+const CACHE_LIMIT = 30; // verse texts in localStorage
 
-/** Split long text into a preview cut at a word boundary. */
+/** Split long text into a preview and cut at a word boundary. */
 export function preview(full) {
   if (full.length <= TRUNCATE_OVER) return { text: full, rest: '', truncated: false };
   let text = full.slice(0, PREVIEW_CHARS);
@@ -24,8 +25,8 @@ export function preview(full) {
 }
 
 /**
- * Safe localStorage wrapper (closure over the real storage). Every call is try/catch'd because
- * storage can be missing or blocked (private windows, disabled cookies); the site still works.
+ * Safe localStorage wrapper (closure over the real storage). Every call is try because
+ * storage can be missing or blocked. The site will still work.
  */
 export function createCache(backend = globalThis.localStorage, prefix = CACHE_PREFIX, limit = CACHE_LIMIT) {
   const read = key => {
@@ -55,7 +56,7 @@ export class VerseTextService {
 
   cacheKey(ref, translation) { return `${translation}|${ref}`; }
 
-  /** Resolves to { text, translation_name, fromCache }. Throws on network/API failure. */
+  /** Resolves to { text, translation_name, fromCache }. Shows on network/API failure. */
   async getText(ref, translation = 'kjv') {
     const key = this.cacheKey(ref, translation);
     const cached = this.cache.read(key);

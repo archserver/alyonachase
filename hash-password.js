@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Usage: node hash-password.js "your passphrase here"
-// Prints ADMIN_PASSWORD_HASH=... — put that line in your .env / cPanel env vars.
+// Usage: node hash-password.js "enter your passphrase here"
+// Grab ADMIN_PASSWORD_HASH= — .env 
 'use strict';
 const crypto = require('crypto');
 const pass = process.argv[2];
