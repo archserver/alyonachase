@@ -197,3 +197,12 @@ test('client card: retries with setTimeout, then shows a fallback', async () => 
   await v2.load();
   assert.equal(card2.dataset.state, 'ready');
 });
+
+test('player: sizedSrc swaps in the box size and keeps the video link', async () => {
+  const { sizedSrc } = await import('../public/js/player.js');
+  const src = 'https://www.facebook.com/plugins/video.php?href=https%3A%2F%2Fwww.facebook.com%2Freel%2F1&show_text=false&width=360&height=640';
+  const out = new URL(sizedSrc(src, 300.4, 533.6));
+  assert.equal(out.searchParams.get('width'), '300');
+  assert.equal(out.searchParams.get('height'), '534');
+  assert.equal(out.searchParams.get('href'), 'https://www.facebook.com/reel/1');
+});

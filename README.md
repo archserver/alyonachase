@@ -1,55 +1,65 @@
 # Video Ministry Site
 
 Facebook-video ministry site: browse teachings by Scripture (book/chapter/verse ranges),
-subject (one per video) and tags (many per video); verse-of-the-day banner; single-admin
-login with rate limiting. No comments. JSON storage — no database.
+subject (one per video) and tags (many per video); the Bible passage beside each video; verse-of-the-day banner; presenter "About" page;
+single-admin login with lockout, CSRF protection and session revocation. No comments. JSON storage — no database.
 
 ## Stack
 - Node.js 18+ / Express (the only dependency). Running the tests needs Node 21+.
-- Data: `data/*.json` (videos, subjects, tags, verse of the day, 66-book reference data)
-- APIs: bible-api.com for verse text (no key; called by the visitor's browser and cached in `localStorage`).
-  Facebook's video plugin iframe for embeds.
+- Data: `data/*.json` (videos, subjects, tags, presenters, verse of the day, 66-book reference data)
+- APIs (neither needs a key or token):
+  - **bible-api.com**: verse-of-the-day text (called by the visitor's browser and cached in `localStorage`).
+  - **Free Use Bible API** (bible.helloao.org): the passage panel on each video page. The server fetches whole
+    chapters, keeps the verses in range, and caches them in memory; the browser gets them from `/api/videos/:id/passages`.
+- Facebook's video plugin iframe for embeds. Videos are added by pasting their link; no Facebook API or login is used.
 
 ## Set the admin passphrase (do this first)
 ```bash
 node hash-password.js "your secret passphrase"
 ```
 Copy the printed `ADMIN_PASSWORD_HASH=...` line into a `.env` file (see `.env.example`),
-plus a `SESSION_SECRET` (any long random string). Never commit the real `.env`.
+plus a `SESSION_SECRET` (at least 32 random characters). Never commit the real `.env`.
+With `NODE_ENV=production` the app **refuses to start** if either one is missing.
 
 ## Run locally
 ```bash
 npm install
 npm start          # http://localhost:3000
-npm test           # 72 automated tests (Node's built-in runner, no extra packages)
+npm test           # 95 automated tests (Node's built-in runner, no extra packages)
 ```
 
-## Deploy to GoDaddy (Deploy → Node.js app → Upload a zip)
-1. Upload this project as a zip (without `node_modules` and without `data/*.backup-*.json`).
-2. In the Node.js app settings: **Startup file** = `server.js`, Node version 18+.
-3. Add environment variables: `ADMIN_PASSWORD_HASH` and `SESSION_SECRET`
-   (or upload a `.env` file to the app root).
-4. Run npm install / "Run NPM Install" in the panel, then restart the app.
+## Deploy (GoDaddy Node.js hosting, deploys from GitHub `main`)
+1. Push to `main` on GitHub (via a feature branch, see the git workflow in the project rules).
+2. GoDaddy → My Apps → the app → **Update Preview**, check the preview link, then **Publish to Live**.
+3. **Manage Secrets**: `NODE_ENV=production`, `ADMIN_PASSWORD_HASH`, `SESSION_SECRET`
+   (plus the optional ones below). Restart the app after changing them.
 
-> ⚠ Until Week 7's deployment work is done, uploading a new zip can overwrite `data/videos.json`
-> on the server. Download a copy of the live `data/` folder before every redeploy.
+> ⚠ **Check that admin changes survive a redeploy** before entering real content: add a test video on the
+> preview, click Update Preview, and see if it is still there. If not, the data must live outside the
+> deployed code (`DATA_DIR` on persistent storage, or a database). This is Week 7's storage task.
 
 Optional environment variables:
-- `DATA_DIR`: folder for the editable data files (videos, subjects, tags, votd). Default `./data`.
-  `books.json` always comes from the app's own `data/` folder.
+- `DATA_DIR`: folder for the editable data (videos, subjects, tags, presenters, votd, `settings.json`,
+  `uploads/`, `backups/`). Default `./data`. `books.json` always comes from the app's own `data/` folder.
 - `SITE_TIMEZONE`: overrides `"timezone"` in `votd.json` (e.g. `America/Chicago`).
+- `PASSAGE_TRANSLATION`: the Bible translation in the video-page passage panel, as a bible.helloao.org id.
+  Default `BSB` (Berean Standard Bible). Others: `eng_kjv` (King James), `ENGWEBP` (World English Bible), `eng_asv`, `eng_ylt`.
 
 ## Site pages
 | URL | What it shows |
 |-----|---------------|
 | `/` | Verse of the day, featured video, subject links |
-| `/videos` | All videos, with filters for book, chapter, verse, testament, subject, tags and search, plus sorting and 24 per page |
-| `/videos/12` | One video (shareable link) |
+| `/videos` | All videos, with filters for book, chapter, verse, testament, subject, tags and search, plus sorting and 24 per page. Each card is a preview tile; clicking anywhere on it opens the video page |
+| `/videos/12` | One video (shareable link), with its Bible passage in a scrolling panel beside a Reel or under a wide video |
 | `/books` | All 66 books with how many videos teach from each |
 | `/books/43` (or `/books/john`) | A book's chapters with video counts per chapter |
 | `/tags` | All tags with counts |
+| `/about` | The presenter: photo, title, years as pastor, background, education, links |
 | `GET /api/votd` | Today's scheduled verse as JSON (reference, translation, message, related video) |
-| `/login`, `/admin` | Admin (see Week 6) |
+| `GET /api/videos/12/passages` | The text of a video's passages as JSON (for the passage panel) |
+| `/login`, `/admin` | Admin: add/edit/search videos (several passages each) |
+| `/admin/subjects`, `/admin/tags` | Add, rename, delete or merge subjects and tags |
+| `/admin/presenters/1` | Edit the presenter and upload a photo |
 
 Filter links can be shared, e.g. `/videos?book=43&ch=3&vs=16&subject=1&tag=hope&tag=prayer&match=any&sort=newest&page=2`.
 - **Scripture filters match overlapping passages.** John 3:16 finds a video on John 3:1–21; John 3 finds anything that touches chapter 3.
@@ -72,7 +82,9 @@ One line per book:
   against KJV numbering.
 - `aliases` are matched ignoring case, dots and spaces, with `I`/`II`/`III`/`First`/`Second`/`Third` accepted for the number.
   An unambiguous prefix of a name also works (`Roma` → Romans). Regenerate with `node scripts/add-book-metadata.js`.
-- No verse text is stored on the server. The visitor's browser fetches it from bible-api.com.
+- No verse text is saved in `data/`. The verse of the day is fetched by the visitor's browser from bible-api.com;
+  video-page passages are fetched by the server from the Free Use Bible API and kept only in memory.
+  The passage panel's default translation (BSB) numbers verses the same as KJV for almost every passage.
 
 ### `data/videos.json`
 ```json
@@ -117,7 +129,20 @@ How a scripture reference is stored (the server normalizes every save):
 [{ "slug": "holy-spirit", "name": "Holy Spirit" }]      // tags.json
 [{ "id": 1, "name": "Faith" }]                         // subjects.json
 ```
-Tags typed in the admin form are added to `tags.json` automatically.
+Tags typed in the admin form are added to `tags.json` automatically. Subjects and tags can be renamed,
+deleted or merged on their admin screens (a tag rename keeps its slug, so links keep working).
+
+### `data/presenters.json`: presenters
+```json
+[{ "id": 1, "name": "Alyona Chase", "title": "Pastor", "bio": "Paragraphs separated by a blank line.",
+   "education": [{ "degree": "M.Div.", "school": "…", "year": 2008 }], "pastor_since": 2010,
+   "photo": "/uploads/presenter-1-1765000000000.jpg", "links": { "facebook": "https://www.facebook.com/…", "website": "" } }]
+```
+- Edited at `/admin/presenters/1`. "Years in ministry" is worked out from `pastor_since`.
+- A list, so guest speakers can be added later. A video's `presenter_id` picks one; a video without one
+  belongs to the first presenter. The presenter filter on `/videos` appears once there are two or more.
+- Photos (JPEG/PNG/WebP, up to 2 MB, type checked from the file's bytes) are stored in `DATA_DIR/uploads/`.
+- A video's optional `"vertical": true` shows it in a tall 9:16 player (Reels). Reel links set it automatically.
 
 ### `data/votd.json`: verse of the day
 ```json
@@ -146,34 +171,77 @@ Tags typed in the admin form are added to `tags.json` automatically.
   "temporarily unavailable". bible-api.com allows browser requests (CORS `*`) and limits each visitor to ~15 requests per 30s.
 - Verses longer than 180 characters show the first ~160 (cut at a word) with a "Show full verse" button.
 
+### How the two Bible APIs are called
+The site uses two different Bible APIs, called two different ways. Neither needs a key.
+
+| | Verse of the day | Passage panel on a video page |
+|---|---|---|
+| API | **bible-api.com** | **Free Use Bible API** (bible.helloao.org) |
+| Who calls the API | The **visitor's browser** (client side) | **Your server** (server side) |
+| Translation | KJV (`votd.json`) | BSB (`PASSAGE_TRANSLATION` to change) |
+| What it returns | One verse as text | Whole chapters as JSON; the server keeps only the verses in range |
+| Cached in | The browser's `localStorage` (newest 30) | The server's memory (newest 300 chapters), shared by every visitor |
+| If the API is down | 2 retries, then "temporarily unavailable" | 1 retry, then "unavailable right now"; the video still plays |
+
+**Verse of the day: server decides which verse, browser fetches it and fills the card**
+1. `lib/votd.js` `get()` picks today's reference from `data/votd.json`. No API call.
+2. `views.js` renders the card with `data-ref="John 3:16"` and `data-translation="kjv"`, and "Loading today's verse…" as placeholder text.
+3. In the browser, `public/js/main.js` starts `VerseOfTheDay.load()` (`public/js/votd.js`).
+4. `VerseTextService.getText()` checks `localStorage`, otherwise calls `https://bible-api.com/John%203%3A16?translation=kjv`.
+5. `render()` puts the text into the card with `textContent`.
+
+**Passage panel: server fetches from the API, browser asks your server and fills the panel**
+1. `views.js` renders an empty panel, `<section data-passage-panel data-src="/api/videos/12/passages">`, with a
+   `<template id="verse-template">` for one verse. The video page loads `public/js/passage.js`.
+2. In the browser, `PassagePanel.load()` calls **your own API**, `GET /api/videos/12/passages`, in the background, so the video shows first.
+3. On the server, that route (`server.js`) calls `getPassage()` in `lib/passage.js` for each of the video's passages.
+4. `getPassage()` gets each chapter the passage covers, from memory or from
+   `https://bible.helloao.org/api/BSB/JHN/3.json`. It keeps only the verses in range and returns
+   `{ label, translation, chapters: [{ chapter, verses: [{ verse, text, heading?, para? }] }] }`.
+5. Back in the browser, `PassagePanel.show()` clones the `<template>` once per verse, fills in the number and text,
+   adds section headings, and puts them in the scrolling box. With several passages, `renderTabs()` makes one button
+   for each; clicking one shows that passage, using one listener on the button row for all of them.
+
+Why the difference: the verse of the day is one short verse, the same for everyone all day, so each browser can fetch
+and keep it. Passages can be whole chapters, and the API only serves whole chapters. Fetching them on the server means
+each chapter is downloaded once for all visitors, and phones receive only the verses they need.
+
 ### Backups & safety
 - Every save writes to a temp file first, then swaps it into place, so a crash never leaves a half-written file.
 - If a data file won't parse, the site **refuses to start** with a clear error instead of starting empty
   and overwriting real content. Restore the file from a backup and restart.
-- Old-format data (from before Week 5) is converted automatically on startup, with
-  `videos.backup-<time>.json` / `tags.backup-<time>.json` written first. To convert by hand, run `node scripts/migrate-data.js`.
+- **Every admin save first copies the old file to `backups/`** (`videos.backup-<time>.json`, …), keeping the newest 20 per file.
 
 ## Code layout
 | File | Purpose |
 |---|---|
-| `server.js` | Routes and admin. `createApp({ dataDir })` is used by the tests |
+| `server.js` | Routes and admin. `createApp({ dataDir, env, fetchFn })` is used by the tests |
 | `views.js` | HTML for every page |
 | `lib/scripture.js` | Validate, normalize, format, compare and parse references |
 | `lib/filter.js` | `/videos` filters, sorting, pagination, chips, counts |
 | `lib/votd.js` | Verse of the day schedule: which verse today, overrides, related video |
 | `public/js/votd.js` | Browser: fetches and caches verse text, retries, show-more toggle |
 | `public/js/main.js` | Browser entry point loaded on every page |
+| `public/js/player.js` | Fits the Facebook player to its box (Reels need an explicit 9:16 size) |
+| `public/js/admin.js` | Admin pages: passage rows, tag chips, photo upload, delete confirmations |
+| `lib/security.js` | Signed/versioned sessions, CSRF tokens, login lockout, security headers |
+| `lib/facebook-url.js` | Accepts and tidies Facebook video/Reel/share links |
+| `lib/passage.js` | Fetches and caches passage text from the Free Use Bible API |
+| `public/js/passage.js` | Browser: the scrolling passage panel with a tab per passage |
+| `lib/taxonomy.js` | Add/rename/delete/merge subjects and tags |
+| `lib/presenters.js` | Presenter form validation, years in ministry, image type check |
 | `lib/store.js` | Safe JSON load/save/backup |
-| `lib/migrate.js` | Converts old data to the current format |
-| `scripts/` | `migrate-data.js`, `add-book-metadata.js` |
+| `scripts/` | `add-book-metadata.js` |
 | `test/` | `npm test` |
 
 ## Notes
-- Wife's workflow: post video to Facebook (set **Public**, ideally on a **Page**) →
-  copy the link → paste into /admin with title, subject, scripture, tags.
+- Alyona's workflow: post the video or Reel to Facebook as **Public** → Share → Copy link →
+  paste into /admin with title, subject, scripture passages and tags.
+  Videos that aren't Public can't play on the site; the "Watch on Facebook" button still works.
 - Scripture validation is enforced twice: the admin form only offers valid
   chapter/verse combinations, and the server re-checks every submission.
-- Login: 5 failed attempts per IP → 15-minute lockout, 1s delay per attempt.
+- Login: 5 failed attempts per IP → 15-minute lockout, 1s delay per attempt. Sessions last 7 days.
+  **Log out ends the admin session on every device.** Every admin change needs the page's CSRF token.
 
 ---
 
@@ -182,7 +250,7 @@ Tags typed in the admin form are added to `tags.json` automatically.
 | Week | Focus | Status |
 |------|-------|--------|
 | **5** | Scripture data → video data format → public filter/sort → verse of the day | ✅ Done 2026-11-28 (72 tests passing) |
-| **6** | Admin login & security, Facebook video picker, add/edit videos, presenter info | Next |
+| **6** | Admin login & security, add/edit videos, Bible passage panel, presenter info | In progress (branch `week6/admin-security`) |
 | **7** | Bulk video import, testing, deployment | |
 
 Check items off as they land.
@@ -201,7 +269,7 @@ Check items off as they land.
 ### 5.2 Video record format (`data/videos.json`)
 - [x] Flat fields replaced by a `scriptures` array (several passages per video; the first is primary).
 - [x] Added `presenter_id` and `facebook_video_id` now, so Week 6 needs no second migration.
-- [x] Migration (`lib/migrate.js`), automatic on startup and by script, backs up first and is safe to re-run.
+- [x] Migration from the old format (done once in Week 5; the migration code was removed in Week 6 since all data is current).
 - [x] `subject_name` no longer stored. Names are looked up when pages are shown.
 - [x] `tags.json` is now `[{slug, name}]`. Every tag used by a video exists in it (the sample's `faith` tag was added).
 - [x] Safe saves (temp file + rename).
@@ -238,59 +306,53 @@ Check items off as they land.
 
 ---
 
-## Week 6 — Admin, security, Facebook picker, presenter
+## Week 6 — Admin, security, passage panel, presenter
 
 ### 6.1 Login & security
-- [ ] Refuse to start if `SESSION_SECRET` is unset. Today it falls back to
+- [x] Refuse to start if `SESSION_SECRET` is unset. Today it falls back to
       `dev-secret-change-me`, which lets **anyone forge an admin cookie**.
-- [ ] Login rate limiting trusts the first `X-Forwarded-For` value, which the visitor's browser can set,
+- [x] Login rate limiting trusts the first `X-Forwarded-For` value, which the visitor's browser can set,
       so the lockout is easy to bypass. Use the address added by the host's proxy, and cap or clean up the `attempts` map.
-- [ ] Add the `Secure` flag to the session cookie.
-- [ ] Compare the session signature in constant time.
-- [ ] Make logout invalidate sessions (e.g. a session version number in a settings file).
-- [ ] Add a CSRF token to admin forms (`SameSite=Strict` already blocks most cases).
-- [ ] Add security headers (`X-Frame-Options`/`frame-ancestors`, `X-Content-Type-Options`).
+- [x] Add the `Secure` flag to the session cookie.
+- [x] Compare the session signature in constant time.
+- [x] Make logout invalidate sessions (e.g. a session version number in a settings file).
+- [x] Add a CSRF token to admin forms (`SameSite=Strict` already blocks most cases).
+- [x] Add security headers (`X-Frame-Options`/`frame-ancestors`, `X-Content-Type-Options`).
 - [ ] Let the admin change the passphrase from within the admin section (optional).
 
-### 6.2 Select videos from the Facebook API
-Pasting a link stays available as a fallback.
-- [ ] Decide the source: a **Facebook Page** (needed for the Graph API; personal-profile videos
-      can't be listed by an app).
-- [ ] Create a Meta app and get a long-lived **Page access token** with `pages_read_engagement`
-      (plus `pages_show_list`). Store it as `FB_PAGE_ID` / `FB_PAGE_TOKEN` env vars, never in `data/`.
-- [ ] Admin "Pick from Facebook" screen: list the Page's videos (`GET /{page-id}/videos?fields=id,title,description,permalink_url,picture,created_time,length`),
-      with thumbnails, paging, and a "✓ already added" marker (matched on `facebook_video_id`).
-- [ ] Choosing a video fills in the add form (URL, title, description, publish date) for the admin to complete.
-- [ ] Handle token expiry and errors with a clear admin message. Record the token's expiry date.
-- [ ] Optionally use Meta oEmbed for embeds or thumbnails (needs an app token). Today the plain plugin iframe is used.
+### 6.2 Videos from Facebook and the Bible passage
+- [x] Decided **not** to use the Facebook Graph API: Alyona pastes each video's link (Share → Copy link), so there's
+      no Meta app or token to renew. Removed the "Pick from Facebook" screen.
+- [x] Accept every Facebook link shape (Reels, `watch?v=`, `/videos/`, share links, `fb.watch`, mobile).
+- [x] Video page: the Bible passage in a scrolling panel beside a Reel (wide screens) or under the video,
+      with a tab per passage. Text from the Free Use Bible API (bible.helloao.org), a second API next to bible-api.com.
+- [ ] Optional: let the admin choose the translation from the admin pages (today: the `PASSAGE_TRANSLATION` env var).
 
 ### 6.3 Add / edit videos
-- [ ] Form fields: book, chapter, verse range (**several passages per video**, with add/remove rows),
-      subject, tags, presenter, featured. (Today the form edits the first passage and keeps any others untouched.)
-- [ ] A validation error while editing drops the hidden `id`, so the next save
+- [x] Form fields: book, chapter, verse range (**several passages per video**, with add/remove rows),
+      subject, tags, presenter, featured.
+- [x] A validation error while editing drops the hidden `id`, so the next save
       **creates a duplicate**. Keep the `id` on error.
-- [ ] The URL check rejects links from the Facebook app (`fb.watch/…`, `m.facebook.com/…`).
-- [ ] Tag entry: replace the single-value `<datalist>` with an input that suggests each comma-separated tag.
-- [ ] Admin screens to manage subjects and tags (add, rename, merge, delete with usage count).
+- [x] The URL check used to reject links from the Facebook app (`fb.watch/…`, `m.facebook.com/…`). Now accepted and tidied.
+- [x] Tag entry: replace the single-value `<datalist>` with an input that suggests each comma-separated tag.
+- [x] Admin screens to manage subjects and tags (add, rename, merge, delete with usage count).
 - [ ] Admin screen to set the verse/message of the day for a given date (writes `votd.json` `dates`).
-- [ ] Write a timestamped backup of `videos.json` on every admin save (keep the last N).
-- [ ] Admin video list: search and filter (reuse `lib/filter.js`).
+- [x] Write a timestamped backup of `videos.json` on every admin save (keep the last N).
+- [x] Admin video list: search and filter (reuse `lib/filter.js`).
 
 ### 6.4 Presenter information
-- [ ] New `data/presenters.json`:
+- [x] New `data/presenters.json`:
       `[{ "id": 1, "name": "…", "title": "…", "bio": "…", "photo": "/img/presenters/1.jpg", "links": { "facebook": "…" } }]`
       (a list allows guest speakers later. A one-person site just has one entry.)
-- [ ] Public **About / Presenter** page with photo, bio and links.
-- [ ] Show the presenter on video cards. Add a "filter by presenter" option on `/videos`.
-- [ ] Admin screen to edit presenter info and upload a photo.
+- [x] Public **About / Presenter** page with photo, bio and links.
+- [x] Show the presenter on video cards. Add a "filter by presenter" option on `/videos`.
+- [x] Admin screen to edit presenter info and upload a photo.
 
 ---
 
 ## Week 7 — Bulk import, testing, deployment
 
 ### 7.1 Bulk video import
-- [ ] **Import from Facebook:** select many Page videos at once (6.2 list with checkboxes) →
-      create draft records.
 - [ ] **Import from CSV:** columns `facebook_url, title, description, subject, presenter, tags, scripture`,
       where `scripture` is written text like `John 3:16-21; Ps 46:1` (`scripture.parse()` already handles this).
 - [ ] Preview screen before saving: one row per video, showing errors (invalid reference,
@@ -300,15 +362,15 @@ Pasting a link stays available as a fallback.
 
 ### 7.2 Testing
 - [x] Unit and route tests with `node --test` (scripture, filters, verse of the day, store, migration, pages, admin save).
-- [ ] Tests for the Week 6 work: login lockout, CSRF, Facebook picker (mocked), presenter pages.
-- [ ] Manual checklist: phone layout, Facebook embeds (public video vs. private), VOTD fallback when the API is down.
+- [x] Tests for the Week 6 work: login lockout, CSRF, presenter pages, passage panel (`test/admin.test.js`, `test/units6.test.js`, `test/passage.test.js`).
+- [ ] Manual checklist: phone layout, Facebook embeds (public video vs. private), VOTD and passage fallbacks when an API is down.
 
 ### 7.3 Deployment
 - [ ] **Redeploying a zip can overwrite `data/videos.json`** and lose content added through the admin.
       Point `DATA_DIR` (supported now) at a folder outside the app, or never include `data/videos.json` in the zip.
-- [ ] Set production env vars: `ADMIN_PASSWORD_HASH`, `SESSION_SECRET`, `FB_PAGE_ID`, `FB_PAGE_TOKEN`, `DATA_DIR`, `SITE_TIMEZONE`.
+- [ ] Set production env vars: `NODE_ENV=production`, `ADMIN_PASSWORD_HASH`, `SESSION_SECRET`, optional `PASSAGE_TRANSLATION`, `DATA_DIR`, `SITE_TIMEZONE`.
 - [ ] HTTPS on the domain (needed for the `Secure` cookie).
-- [ ] Clear up the GoDaddy vs. cPanel wording and write a step-by-step deploy and backup guide.
-- [ ] Support vertical videos and reels in embeds (not just a fixed 560×314).
+- [ ] Write a step-by-step deploy and backup guide (GoDaddy Node.js hosting from GitHub; see "Deploy").
+- [x] Support vertical videos and reels in embeds (not just a fixed 560×314). Done in Week 6.
 - [ ] Remove the sample video and seed the real subjects, tags and presenter.
 - [ ] Smoke test on the live site, then do the first real backup.

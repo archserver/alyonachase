@@ -16,7 +16,6 @@ h1, h2, h3 { line-height: 1.2; }
 .votd-ref { color: var(--accent); font-weight: bold; margin: .4rem 0 0; }
 .linkbtn { background: none; border: none; color: var(--accent); cursor: pointer; text-decoration: underline; font: inherit; padding: 0; }
 .hero { text-align: center; padding: 1.5rem 0; }
-.video-card iframe { width: 100% !important; max-width: 560px; height: 314px; border: 0; border-radius: 6px; }
 .video-card-body h3 { margin: .6rem 0 .2rem; }
 .ref-chip { color: var(--accent); font-weight: bold; margin: 0; text-decoration: none; }
 .refs { margin: 0; }
@@ -85,3 +84,131 @@ button { background: var(--accent); color: #fff; border: none; border-radius: 6p
 .admin-table th, .admin-table td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 .admin-table .actions { display: flex; gap: .6rem; align-items: center; }
 .inline { display: inline; }
+
+/* ---------- Week 6: player, presenter, admin ---------- */
+:root { --muted: #8a7f6a; --fb: #1b5fc1; --ok: #2f6b3a; --ok-soft: #e6f2e8; --gap: 1rem; }
+/* Facebook player: 16:9, or a narrower 9:16 box for Reels */
+.player {
+  position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 6px; overflow: hidden;
+  & iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  &.vertical { aspect-ratio: 9 / 16; max-width: 360px; margin: 0 auto; }
+}
+.watch-fb { margin: .5rem 0 0; text-align: center; }
+.fb-btn {
+  display: inline-block; padding: .35rem .9rem; border-radius: 999px; background: var(--fb); color: #fff;
+  text-decoration: none; font-family: Verdana, sans-serif; font-size: .8rem; transition: filter .2s ease, transform .2s ease;
+  &:hover, &:focus-visible { filter: brightness(1.15); transform: translateY(-1px); }
+}
+.presenter-line { margin: .1rem 0; font-size: .85rem; color: var(--muted); }
+.video-detail h1 { margin-top: 0; }
+/* About page */
+.presenter {
+  display: grid; gap: var(--gap); grid-template-columns: 1fr;
+  @media (min-width: 640px) { grid-template-columns: 180px 1fr; }
+  & h1, & h2 { margin: 0; }
+}
+.presenter-photo { width: 180px; height: 180px; border-radius: 50%; object-fit: cover; border: 3px solid var(--gold); }
+.presenter-photo.placeholder { display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-size: 3rem; }
+.presenter-title { margin: .2rem 0; color: var(--accent); font-weight: bold; }
+.presenter-years { margin: .2rem 0 .8rem; color: var(--muted); }
+.education { padding-left: 1.2rem; }
+/* Admin */
+.admin-nav {
+  display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; padding: .6rem 1rem;
+  & a { color: var(--accent); text-decoration: none; }
+  & a[aria-current="page"] { font-weight: bold; text-decoration: underline; }
+  & .logout { margin-left: auto; }
+}
+.form-row { display: flex; flex-wrap: wrap; gap: 0 1rem; & > label { flex: 1 1 14rem; } }
+.passage { padding: .4rem 0; border-bottom: 1px dashed var(--line); animation: row-in .25s ease; }
+.edu-row { animation: row-in .25s ease; }
+@keyframes row-in { from { opacity: 0; transform: translateY(-4px); } }
+.tag-box {
+  display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; border: 1px solid var(--line); border-radius: 6px; padding: .3rem; background: #fff;
+  & input { flex: 1 1 10rem; border: 0; font: inherit; padding: .2rem; outline: none; }
+  & button.chip { border: 0; cursor: pointer; }
+}
+/* Show problems once the admin has interacted with a field */
+.admin-form :is(input, select, textarea):user-invalid { border-color: #b3261e; background: #fff6f5; }
+.admin-form :is(input, select, textarea):user-valid { border-color: var(--ok); }
+.notice { background: var(--ok-soft); color: var(--ok); border: 1px solid var(--ok); padding: .5rem .8rem; border-radius: 6px; }
+.error-text { color: #b3261e; }
+.table-wrap { overflow-x: auto; }
+.rename-form { display: flex; gap: .4rem; align-items: center; margin: 0; & input { min-width: 10rem; } }
+.add-form { display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; & label { margin: 0; flex: 1 1 14rem; } }
+button.small { padding: .3rem .7rem; font-size: .85rem; }
+@media (prefers-reduced-motion: reduce) {
+  .fb-btn, .passage, .edu-row { transition: none; animation: none; }
+}
+
+/* ---------- Video page: Bible passage panel ---------- */
+/* Under the video on phones and for wide videos; beside a Reel on wide screens.
+   The passage scrolls inside its own box so the video stays in view. */
+:root { --passage-height: 22rem; --reel-height: 640px; }
+.watch {
+  display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1fr); margin-bottom: var(--gap);
+  &.vertical .passage-panel { max-width: 560px; width: 100%; justify-self: center; }
+  @media (min-width: 760px) {
+    &.vertical { grid-template-columns: 360px minmax(0, 1fr); align-items: start; }
+    &.vertical .passage-panel { max-width: none; height: var(--reel-height); }
+  }
+}
+.passage-panel {
+  display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); overflow: hidden;
+  & .passage-tabs { display: flex; flex-wrap: wrap; gap: .3rem; padding: .5rem .6rem 0; }
+  & .passage-tabs[hidden] { display: none; }
+  & .passage-credit { margin: 0; padding: .3rem .8rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .75rem; }
+}
+.passage-tab {
+  background: #fff; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: .15rem .7rem;
+  font-family: Verdana, sans-serif; font-size: .78rem; transition: background-color .2s ease, color .2s ease;
+  &[aria-selected="true"] { background: var(--accent); color: #fff; }
+}
+.passage-scroll {
+  flex: 1 1 auto; max-height: var(--passage-height); overflow-y: auto; overscroll-behavior: contain; padding: .6rem .9rem;
+  scrollbar-width: thin; scrollbar-color: var(--gold) transparent; transition: opacity .3s ease;
+  &[data-state="loading"] { opacity: .6; }
+  &:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+  & .passage-title { font-size: 1.1rem; margin: 0 0 .5rem; color: var(--accent); }
+  & .passage-chapter { font-size: .95rem; margin: 1rem 0 .3rem; color: var(--muted); }
+  & .passage-heading { font-size: .9rem; margin: .9rem 0 .3rem; font-style: italic; }
+  & .verse { margin: 0 0 .3rem; white-space: pre-line; }
+  & .verse.para { margin-top: .7rem; }
+  & .vnum { color: var(--gold); font-family: Verdana, sans-serif; font-size: .65rem; font-weight: bold; }
+}
+@media (min-width: 760px) {
+  .watch.vertical .passage-scroll { max-height: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .passage-tab, .passage-scroll { transition: none; }
+}
+
+/* ---------- Video cards: the whole card opens the video page ---------- */
+.video-card {
+  position: relative; transition: box-shadow .2s ease, transform .2s ease;
+  &:hover { box-shadow: 0 6px 18px rgb(0 0 0 / .12); transform: translateY(-2px); }
+  /* the title link covers the card; inner links stay clickable above it */
+  & .card-link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+  & .card-link:focus-visible { outline: none; }
+  &:has(.card-link:focus-visible) { outline: 3px solid var(--gold); outline-offset: 2px; }
+  & :is(.ref-chip, .chip) { position: relative; z-index: 1; }
+}
+.poster {
+  position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; border-radius: 6px; color: #fff;
+  background: linear-gradient(135deg, var(--accent), #3d1010 70%, #2b2419);
+  & .play {
+    display: grid; place-items: center; width: 3.6rem; height: 3.6rem; padding-left: .25rem; border-radius: 50%;
+    background: rgb(255 255 255 / .92); color: var(--accent); font-size: 1.4rem; transition: transform .2s ease;
+  }
+  & .poster-ref { position: absolute; left: .8rem; bottom: .55rem; font-style: italic; text-shadow: 0 1px 2px rgb(0 0 0 / .5); }
+  & .poster-kind {
+    position: absolute; top: .55rem; right: .6rem; padding: .05rem .55rem; border-radius: 999px;
+    background: rgb(0 0 0 / .35); font-family: Verdana, sans-serif; font-size: .7rem;
+  }
+}
+.video-card:hover .poster .play { transform: scale(1.1); }
+@media (prefers-reduced-motion: reduce) {
+  .video-card, .poster .play { transition: none; }
+  .video-card:hover { transform: none; }
+  .video-card:hover .poster .play { transform: none; }
+}

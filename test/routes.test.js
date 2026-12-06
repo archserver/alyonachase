@@ -1,5 +1,5 @@
 'use strict';
-// End-to-end: start the real app on a random port against a temp data folder.
+// End-to-end test: start the app on a random port against a temp data folder.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -21,7 +21,7 @@ const get = async p => {
   return { status: res.status, html: await res.text(), headers: res.headers };
 };
 /** Titles of the video cards on a /videos page, in order. */
-const cardTitles = html => [...html.matchAll(/<h3><a href="\/videos\/\d+">([^<]+)<\/a><\/h3>/g)].map(m => m[1]);
+const cardTitles = html => [...html.matchAll(/<h3><a class="card-link" href="\/videos\/\d+">([^<]+)<\/a><\/h3>/g)].map(m => m[1]);
 
 test('home page: VOTD, featured/latest video, subject links, nav', async () => {
   const { status, html } = await get('/');
@@ -59,7 +59,7 @@ test('/videos shows scripture references on cards (ref_display bug fixed)', asyn
   assert.equal(cardTitles(html).length, 7);
   assert.match(html, /John 3:1–21/);
   assert.match(html, /Psalm 23<\/a> · <a class="ref-chip" href="\/videos\?book=43&ch=10&vs=11">John 10:11/);
-  assert.match(html, /loading="lazy"/);
+  assert.doesNotMatch(html, /<iframe/, "list pages show preview tiles, not players");
   assert.doesNotMatch(html, /undefined|null/);
 });
 
@@ -132,80 +132,54 @@ test('admin still requires login', async () => {
   assert.equal(r.headers.get('location'), '/login');
 });
 
-test('admin: log in, add a video (v2 format), edit keeps extra passages, bad reference rejected', async () => {
-  const crypto = require('crypto');
-  const salt = crypto.randomBytes(16);
-  process.env.ADMIN_PASSWORD_HASH = `scrypt$16384$8$1$${salt.toString('hex')}$${crypto.scryptSync('test pass 123', salt, 64, { N: 16384, r: 8, p: 1 }).toString('hex')}`;
-  const dir = makeDataDir();
-  const app = createApp({ dataDir: dir, quiet: true, loginDelayMs: 0 });
-  const srv = await new Promise(r => { const s = app.listen(0, '127.0.0.1', () => r(s)); });
-  const url = `http://127.0.0.1:${srv.address().port}`;
-  const post = (p, body, cookie) => fetch(url + p, {
-    method: 'POST', redirect: 'manual', body: new URLSearchParams(body),
-    headers: { 'content-type': 'application/x-www-form-urlencoded', ...(cookie ? { cookie } : {}) }
-  });
-  try {
-    assert.equal((await post('/login', { password: 'wrong' })).status, 401);
-    const login = await post('/login', { password: 'test pass 123' });
-    assert.equal(login.status, 302);
-    const cookie = login.headers.get('set-cookie').split(';')[0];
-    const read = () => JSON.parse(fs.readFileSync(path.join(dir, 'videos.json'), 'utf8'));
-
-    const add = await post('/admin/videos', {
-      facebook_url: 'https://www.facebook.com/watch/?v=777', title: 'New one', description: '', subject: '2',
-      book: '43', chapter_start: '3', verse_start: '16', chapter_end: '4', verse_end: '', tags: 'Hope, Holy Spirit'
-    }, cookie);
-    assert.equal(add.status, 302);
-    const rec = read().find(v => v.title === 'New one');
-    assert.deepEqual(rec.scriptures, [{ book_id: 43, chapter_start: 3, verse_start: 16, chapter_end: 4, verse_end: 54 }]);
-    assert.deepEqual(rec.tags, ['hope', 'holy-spirit']);
-    assert.equal(rec.facebook_video_id, '777');
-    assert.ok(!('subject_name' in rec));
-    const tags = JSON.parse(fs.readFileSync(path.join(dir, 'tags.json'), 'utf8'));
-    assert.deepEqual(tags.find(t => t.slug === 'holy-spirit'), { slug: 'holy-spirit', name: 'Holy Spirit' });
-
-    // editing the "Shepherd psalm" video (Psalm 23 + John 10:11) changes passage 1, keeps passage 2
-    const sp = read().find(v => v.title === 'Shepherd psalm');
-    await post('/admin/videos', {
-      id: String(sp.id), facebook_url: sp.facebook_url, title: 'Shepherd psalm', subject: '2',
-      book: '19', chapter_start: '23', verse_start: '1', chapter_end: '', verse_end: '6', tags: 'comfort'
-    }, cookie);
-    const sp2 = read().find(v => v.id === sp.id);
-    assert.equal(sp2.scriptures.length, 2);
-    assert.deepEqual(sp2.scriptures[0], { book_id: 19, chapter_start: 23, verse_start: 1, chapter_end: null, verse_end: 6 });
-    assert.equal(sp2.published_at, sp.published_at);
-
-    const bad = await post('/admin/videos', {
-      facebook_url: 'https://www.facebook.com/watch/?v=1', title: 'Bad', subject: '1', book: '43', chapter_start: '3', verse_start: '40'
-    }, cookie);
-    assert.equal(bad.status, 400);
-    assert.match(await bad.text(), /John 3 has verses 1–36/);
-
-    const page = await fetch(url + '/admin', { headers: { cookie } }).then(r => r.text());
-    assert.match(page, /John 3:16–4:54/);
-  } finally {
-    srv.close();
-    delete process.env.ADMIN_PASSWORD_HASH;
-  }
-});
-
-test('old-format data is migrated on startup, with backups', async () => {
-  const dir = makeDataDir({
-    'videos.json': [{ id: 1, title: 'Old', facebook_url: 'https://www.facebook.com/watch/?v=5', subject_id: 1, subject_name: 'Faith',
-      book_id: 43, chapter_start: 3, verse_start: 16, chapter_end: null, verse_end: null, tags: ['faith'], featured: true, published_at: 1 }],
-    'tags.json': ['hope']
-  });
-  createApp({ dataDir: dir, quiet: true });
-  const vids = JSON.parse(fs.readFileSync(path.join(dir, 'videos.json'), 'utf8'));
-  assert.ok(Array.isArray(vids[0].scriptures));
-  assert.ok(!('subject_name' in vids[0]));
-  const tags = JSON.parse(fs.readFileSync(path.join(dir, 'tags.json'), 'utf8'));
-  assert.deepEqual(tags.map(t => t.slug), ['hope', 'faith']);
-  assert.equal(fs.readdirSync(dir).filter(f => /backup/.test(f)).length, 2);
-});
+// Admin screens (login, add/edit, subjects, tags, presenter) are in admin.test.js.
 
 test('a corrupt videos.json stops the app from starting (no silent data loss)', () => {
   const dir = makeDataDir({ 'videos.json': '[{oops' });
   assert.throws(() => createApp({ dataDir: dir, quiet: true }), /not valid JSON/);
   assert.equal(fs.readFileSync(path.join(dir, 'videos.json'), 'utf8'), '[{oops', 'file left untouched');
+});
+
+test('every response has security headers and no X-Powered-By', async () => {
+  const { headers } = await get('/');
+  assert.equal(headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(headers.get('x-frame-options'), 'DENY');
+  assert.match(headers.get('content-security-policy'), /frame-ancestors 'none'/);
+  assert.equal(headers.get('x-powered-by'), null);
+});
+
+test('video player: responsive embed plus a "Watch on Facebook" link; reels are vertical', async () => {
+  const { html } = await get('/videos/2');
+  assert.match(html, /<div class="player">\s*<iframe src="https:\/\/www\.facebook\.com\/plugins\/video\.php\?href=https%3A%2F%2Fwww\.facebook\.com%2Fwatch%2F%3Fv%3D3/);
+  assert.match(html, /<a class="fb-btn" href="https:\/\/www\.facebook\.com\/watch\/\?v=3" target="_blank" rel="noopener">Watch on Facebook ↗<\/a>/);
+  assert.match(html, /<h1>God so loved<\/h1>/);
+});
+
+test('/about shows the presenter (placeholder until edited in admin)', async () => {
+  const { status, html } = await get('/about');
+  assert.equal(status, 200);
+  assert.match(html, /<h1>Alyona Chase<\/h1>/);
+  assert.match(html, /Background coming soon/);
+  assert.match(html, /7 video teachings/);
+  assert.match((await get('/')).html, /<a href="\/about">About<\/a>/);
+});
+
+test('admin pages use admin.js and data-confirm instead of inline handlers', async () => {
+  const js = await get('/js/admin.js');
+  assert.equal(js.status, 200);
+  assert.doesNotMatch(js.html, /innerHTML/);
+});
+
+test('video cards open the video page: preview tile and a card-wide link, no embedded player', async () => {
+  const { html } = await get('/videos');
+  const card = html.match(/<article class="video-card card" id="video-1"[\s\S]*?<\/article>/)[0];
+  assert.match(card, /<div class="poster" aria-hidden="true">/);
+  assert.match(card, /<span class="poster-ref">John 3:1–21<\/span>/);
+  assert.match(card, /<a class="card-link" href="\/videos\/1">Born again<\/a>/);
+  assert.doesNotMatch(card, /<iframe/);
+  assert.doesNotMatch(html, /data-fb-player/, 'no Facebook players load on the list page');
+  // the video page still has the player and the passage panel
+  const detail = (await get('/videos/1')).html;
+  assert.match(detail, /data-fb-player/);
+  assert.match(detail, /data-passage-panel/);
 });

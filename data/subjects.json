@@ -1,7 +1,34 @@
 [
-  { "id": 1, "name": "Faith" },
-  { "id": 2, "name": "Prayer" },
-  { "id": 3, "name": "Healing" },
-  { "id": 4, "name": "Forgiveness" },
-  { "id": 5, "name": "Encouragement" }
+ {
+  "id": 1,
+  "name": "Faith"
+ },
+ {
+  "id": 2,
+  "name": "Prayer"
+ },
+ {
+  "id": 3,
+  "name": "Healing"
+ },
+ {
+  "id": 4,
+  "name": "Forgiveness"
+ },
+ {
+  "id": 5,
+  "name": "Encouragement"
+ },
+ {
+  "id": 6,
+  "name": "Marriage"
+ },
+ {
+  "id": 7,
+  "name": "Law"
+ },
+ {
+  "id": 8,
+  "name": "Death"
+ }
 ]

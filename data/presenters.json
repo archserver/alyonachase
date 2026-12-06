@@ -1,0 +1,21 @@
+[
+ {
+  "id": 1,
+  "name": "Alyona Chase",
+  "title": "Preacher",
+  "bio": "Alyona has devoted more than two decades to preaching and teaching the Word of God. She earned her Bachelor's Degree in Theology from the Ukrainian Evangelical Theological Seminary in 2007, where she grounded her calling in careful study of Scripture, doctrine and ministry practice.\n\nHer preaching ministry began well before her formal training. Since 1998 she has spoken at congregations across Ukraine, bringing the Bible to believers in many church settings. Those years of preaching to different communities shaped her as a communicator who could make Scripture clear, relevant and alive for everyday listeners.\n\nIn 2015, after relocating to the United States, Alyona broadened her reach by moving her ministry online. Through faith-centered videos, she has carried the message to audiences far beyond any single church building. Today her library holds more than 1,000 videos that cover the full span of the Bible, from Genesis to Revelation. These teachings offer viewers a thorough and accessible way to explore God's Word, whether they are new to the faith or long-time students of Scripture.",
+  "education": [
+   {
+    "degree": "Bachlors of Theology",
+    "school": "Ukrainian Evangelical Theological Seminary",
+    "year": 2007
+   }
+  ],
+  "pastor_since": 2015,
+  "photo": "/uploads/presenter-1-1796515273636.jpg",
+  "links": {
+   "facebook": "https://www.facebook.com/Alona74",
+   "website": "https://alyonachase.com/"
+  }
+ }
+]

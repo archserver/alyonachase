@@ -22,5 +22,17 @@
  {
   "slug": "faith",
   "name": "Faith"
+ },
+ {
+  "slug": "marriage",
+  "name": "Marriage"
+ },
+ {
+  "slug": "law",
+  "name": "Law"
+ },
+ {
+  "slug": "dead",
+  "name": "Dead"
  }
 ]

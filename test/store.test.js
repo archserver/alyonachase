@@ -32,4 +32,16 @@ test('backup copies the file with a timestamp', () => {
   assert.match(path.basename(b), /^videos\.backup-.*\.json$/);
   assert.equal(fs.readFileSync(b, 'utf8'), fs.readFileSync(path.join(dir, 'videos.json'), 'utf8'));
   assert.equal(s.backup('nope.json'), null);
+  assert.equal(path.basename(path.dirname(b)), 'backups', 'backups go in their own folder');
+});
+
+test('backup keeps only the newest N copies of each file', () => {
+  const dir = makeDataDir();
+  const s = createStore(dir);
+  const made = [];
+  for (let i = 0; i < 6; i++) made.push(path.basename(s.backup('videos.json', { keep: 3 })));
+  s.backup('tags.json', { keep: 3 });
+  const left = fs.readdirSync(path.join(dir, 'backups'));
+  assert.deepEqual(left.filter(f => f.startsWith('videos')).sort(), made.slice(3).sort());
+  assert.equal(left.filter(f => f.startsWith('tags')).length, 1, 'other files untouched');
 });

@@ -1,27 +1,81 @@
 [
  {
-  "id": 1,
-  "title": "Sample video — replace me",
-  "description": "Edit or delete this sample from /admin, then add your first real video.",
-  "facebook_url": "https://www.facebook.com/watch/?v=10153231379946729",
-  "facebook_video_id": "10153231379946729",
-  "presenter_id": null,
-  "subject_id": 1,
+  "id": 2,
+  "title": "Moses 10 commandments",
+  "description": "The 10 Commandments are not simply laws governing human life - they are part of the covenant with the Lord.",
+  "facebook_url": "https://www.facebook.com/reel/2135953357280845",
+  "facebook_video_id": "2135953357280845",
+  "presenter_id": 1,
+  "subject_id": 7,
   "tags": [
-   "faith",
-   "love"
+   "law"
   ],
   "scriptures": [
    {
-    "book_id": 43,
-    "chapter_start": 3,
+    "book_id": 2,
+    "chapter_start": 19,
     "verse_start": 16,
+    "chapter_end": 20,
+    "verse_end": 26
+   }
+  ],
+  "vertical": false,
+  "featured": true,
+  "published_at": 1796516404168,
+  "updated_at": 1796520208559
+ },
+ {
+  "id": 3,
+  "title": "Prayer to the dead.",
+  "description": "What does the bible say about prayers for the dead and about prayers to the dead saints intercession?",
+  "facebook_url": "https://www.facebook.com/reel/2592038621299208",
+  "facebook_video_id": "2592038621299208",
+  "presenter_id": 1,
+  "subject_id": 2,
+  "tags": [
+   "prayer"
+  ],
+  "scriptures": [
+   {
+    "book_id": 21,
+    "chapter_start": 2,
+    "verse_start": 8,
+    "chapter_end": null,
+    "verse_end": 23
+   }
+  ],
+  "vertical": false,
+  "featured": false,
+  "published_at": 1796516775528,
+  "updated_at": 1796517105609
+ },
+ {
+  "id": 4,
+  "title": "Our Relationship with God",
+  "description": "In our relationship with god, we should strive for maturity, holiness, not cross the line of what is permissible, and think of God as great.",
+  "facebook_url": "https://www.facebook.com/reel/3341968459335755",
+  "facebook_video_id": "3341968459335755",
+  "presenter_id": 1,
+  "subject_id": 1,
+  "tags": [
+   "grace",
+   "hope",
+   "love",
+   "comfort",
+   "faith"
+  ],
+  "scriptures": [
+   {
+    "book_id": 2,
+    "chapter_start": 18,
+    "verse_start": null,
     "chapter_end": null,
     "verse_end": null
    }
   ],
-  "featured": true,
-  "published_at": 1763100000000,
-  "updated_at": 1763100000000
+  "vertical": false,
+  "featured": false,
+  "published_at": 1796517084045,
+  "updated_at": 1796517084045
  }
 ]

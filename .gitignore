@@ -4,6 +4,9 @@ dist/
 .env.*
 !.env.example
 data/*.backup-*.json
+data/backups/
+data/uploads/
+data/settings.json
 *.tmp
 *.log
 .DS_Store
