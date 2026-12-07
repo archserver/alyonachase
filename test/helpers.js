@@ -72,4 +72,18 @@ function fakeFetch(mode = 'ok') {
   return f;
 }
 
-module.exports = { ROOT, books, scripture, ref, SUBJECTS, TAGS, sampleVideos, makeDataDir, fakeFetch };
+/** In-memory stand-in for localStorage. `blocked` makes every call throw (private mode). */
+function memoryStorage({ blocked = false } = {}) {
+  const map = new Map();
+  const guard = fn => (...a) => { if (blocked) throw new Error('SecurityError'); return fn(...a); };
+  return {
+    getItem: guard(k => (map.has(k) ? map.get(k) : null)),
+    setItem: guard((k, v) => { map.set(k, String(v)); }),
+    removeItem: guard(k => { map.delete(k); }),
+    key: guard(i => [...map.keys()][i] ?? null),
+    get length() { if (blocked) throw new Error('SecurityError'); return map.size; },
+    map
+  };
+}
+
+module.exports = { ROOT, books, scripture, ref, SUBJECTS, TAGS, sampleVideos, makeDataDir, fakeFetch, memoryStorage };

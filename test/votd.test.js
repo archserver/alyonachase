@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { ROOT, scripture, sampleVideos, makeDataDir, fakeFetch } = require('./helpers');
+const { ROOT, scripture, sampleVideos, makeDataDir, fakeFetch, memoryStorage } = require('./helpers');
 const { createStore } = require('../lib/store');
 const { createVotd, localDate } = require('../lib/votd');
 
@@ -92,19 +92,6 @@ test('SITE_TIMEZONE env var overrides votd.json; bad zone fails at startup', () 
 
 const client = () => import('../public/js/votd.js');
 
-/** In-memory stand-in for localStorage. `blocked` makes every call throw (private mode). */
-function memoryStorage({ blocked = false } = {}) {
-  const map = new Map();
-  const guard = fn => (...a) => { if (blocked) throw new Error('SecurityError'); return fn(...a); };
-  return {
-    getItem: guard(k => (map.has(k) ? map.get(k) : null)),
-    setItem: guard((k, v) => { map.set(k, String(v)); }),
-    removeItem: guard(k => { map.delete(k); }),
-    key: guard(i => [...map.keys()][i] ?? null),
-    get length() { if (blocked) throw new Error('SecurityError'); return map.size; },
-    map
-  };
-}
 
 /** Minimal stand-in for the card element rendered by views.js. */
 function fakeCard(ref = 'John 3:16') {

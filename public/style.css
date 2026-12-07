@@ -212,3 +212,30 @@ button.small { padding: .3rem .7rem; font-size: .85rem; }
   .video-card:hover { transform: none; }
   .video-card:hover .poster .play { transform: none; }
 }
+
+/* ---------- Visitor history (localStorage; public/js/history.js) ---------- */
+:root { --viewed: #2f5d8a; --viewed-soft: #e8f0f8; }
+.viewed-banner {
+  margin: 0 0 .8rem; background: var(--viewed-soft); color: var(--viewed); border-color: var(--viewed);
+  animation: banner-in .4s ease;
+}
+@keyframes banner-in { from { opacity: 0; transform: translateY(-6px); } }
+/* "✓ Viewed" on a card's preview tile; sits above the card-wide link but lets clicks through */
+.viewed-badge {
+  position: absolute; top: .55rem; left: .6rem; z-index: 1; pointer-events: none;
+  padding: .05rem .55rem; border-radius: 999px; background: rgb(255 255 255 / .9); color: var(--viewed);
+  font-family: Verdana, sans-serif; font-size: .7rem; font-weight: bold;
+  animation: banner-in .3s ease;
+}
+.recent {
+  & .recent-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+  & .recent-head h2 { margin: 0; }
+  & .recent-list { margin: .6rem 0 .3rem; padding-left: 1.2rem; }
+  & .recent-list li { margin: .2rem 0; }
+  & .recent-link { color: var(--accent); }
+  & > .hint { margin: 0; }
+}
+.restored { margin: .8rem 0; animation: banner-in .4s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .viewed-banner, .viewed-badge, .restored { animation: none; }
+}

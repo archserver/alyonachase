@@ -25,7 +25,7 @@ With `NODE_ENV=production` the app **refuses to start** if either one is missing
 ```bash
 npm install
 npm start          # http://localhost:3000
-npm test           # 95 automated tests (Node's built-in runner, no extra packages)
+npm test           # 104 automated tests (Node's built-in runner, no extra packages)
 ```
 
 ## Deploy (GoDaddy Node.js hosting, deploys from GitHub `main`)
@@ -206,6 +206,20 @@ Why the difference: the verse of the day is one short verse, the same for everyo
 and keep it. Passages can be whole chapters, and the API only serves whole chapters. Fetching them on the server means
 each chapter is downloaded once for all visitors, and phones receive only the verses they need.
 
+### Saved in the visitor's browser (localStorage)
+Site content lives in the JSON files on the server. These small, per-visitor conveniences are saved in each visitor's
+own browser instead (`public/js/history.js`). Nobody else sees them, and the site works normally if storage is blocked.
+
+| Key | Properties | Used for |
+|---|---|---|
+| `vm:viewed` | Array (newest first, up to 50) of `{ id, title, firstViewed, lastViewed, views }` | The "You've watched this before · last viewed Dec 3 · 3 views" banner on a video page, "✓ Viewed" badges on cards, and the home page's **Recently viewed** list |
+| `vm:lastSearch` | `{ query, label, savedAt }`: the `/videos` filters and sort (without the page number) and a short description | Coming back to **Videos** from another page reloads the last search, with a "Showing your last search · Start a new search" note |
+| `votd:<translation>|<ref>` | `{ text, translation_name, saved }`, newest 30 | The verse-of-the-day text, so repeat visits don't call bible-api.com |
+
+- The last search is only restored when the visitor arrives at a plain `/videos` from **another** page (the nav link, home, a bookmark).
+  Clearing or removing filters on `/videos` itself forgets the saved search, so it never traps them.
+- Visitors can empty their history with **Clear history** on the home page, and forget the search with **Start a new search**.
+
 ### Backups & safety
 - Every save writes to a temp file first, then swaps it into place, so a crash never leaves a half-written file.
 - If a data file won't parse, the site **refuses to start** with a clear error instead of starting empty
@@ -228,6 +242,7 @@ each chapter is downloaded once for all visitors, and phones receive only the ve
 | `lib/facebook-url.js` | Accepts and tidies Facebook video/Reel/share links |
 | `lib/passage.js` | Fetches and caches passage text from the Free Use Bible API |
 | `public/js/passage.js` | Browser: the scrolling passage panel with a tab per passage |
+| `public/js/history.js` | Browser: viewed videos and the remembered search, saved in localStorage |
 | `lib/taxonomy.js` | Add/rename/delete/merge subjects and tags |
 | `lib/presenters.js` | Presenter form validation, years in ministry, image type check |
 | `lib/store.js` | Safe JSON load/save/backup |

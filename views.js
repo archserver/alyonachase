@@ -247,25 +247,40 @@ ${votdCard(votd)}
 <p>${plural(total, 'video teaching')} — browse <a href="/videos">all videos</a>, or by <a href="/books">book of the Bible</a> or <a href="/tags">tag</a>.
 <a href="/about">About the presenter</a>.</p></section>
 ${featured ? `<section><h2>Featured</h2>${videoCard(featured)}</section>` : ''}
+<section class="card recent" data-recent hidden>
+<div class="recent-head"><h2>Recently viewed</h2><button class="linkbtn" type="button" data-clear-history>Clear history</button></div>
+<ul class="recent-list" data-recent-list></ul>
+<p class="hint">Saved only in this browser.</p>
+<template id="recent-template"><li><a class="recent-link"></a> <span class="hint recent-when"></span></li></template>
+</section>
 <section class="card"><h2>Subjects</h2><div>${subjects.map(s => `<a class="chip subject" href="/videos?subject=${s.id}">${esc(s.name)}</a>`).join(' ')}</div></section>`);
   },
 
   videoList(ctx) {
-    const { list, total, page: p, pages, chips, url, votd, searchLabel } = ctx;
+    const { list, total, page: p, pages, chips, url, votd, searchLabel, filters } = ctx;
+    // A short description of this search, saved in the visitor's browser with the search itself
+    const sortNames = { newest: 'newest first', oldest: 'oldest first', subject: 'by subject', title: 'by title' };
+    const memoryLabel = [...chips.map(c => c.label), sortNames[filters && filters.sort]].filter(Boolean).join(' · ');
     return page('Videos', `
 ${votdCard(votd)}
+<p class="notice restored" data-restored hidden>Showing your last search: <strong class="restored-label"></strong> ·
+<a href="/videos" data-clear-search>Start a new search</a></p>
+<div data-search-memory data-search-label="${esc(memoryLabel)}">
 ${filterForm(ctx)}
 ${chips.length ? `<div class="active-filters">${chips.map(c => `<a class="chip active" href="${esc(c.href)}" title="Remove filter">${esc(c.label)} ✕</a>`).join(' ')} <a class="linkbtn" href="/videos">Clear all</a></div>` : ''}
 ${searchLabel ? `<p class="hint">Including videos covering <strong>${esc(searchLabel)}</strong>.</p>` : ''}
 <h2>${plural(total, 'video')}${pages > 1 ? ` <span class="hint">· page ${p} of ${pages}</span>` : ''}</h2>
 <div class="grid">${list.map(videoCard).join('') || `<p>No videos match.${chips.length ? ' <a href="/videos">Clear filters</a>.' : ''}</p>`}</div>
-${pager({ page: p, pages, url })}`);
+${pager({ page: p, pages, url })}
+</div>`);
   },
 
   videoDetail({ video: v }) {
     return page(v.title, `<p><a href="/videos">← All videos</a></p>
-<article class="video-detail card" data-video-id="${v.id}">
+<article class="video-detail card" data-video-id="${v.id}" data-video-title="${esc(v.title)}">
 <h1>${esc(v.title)}</h1>
+<p class="notice viewed-banner" data-viewed-banner aria-live="polite" hidden></p>
+<template id="viewed-banner-template"><span><span aria-hidden="true">👁</span> <span class="viewed-text"></span></span></template>
 ${(v.refs || []).length ? `<div class="watch${v.vertical ? ' vertical' : ''}">
 <div class="watch-video">${player(v)}</div>
 ${passagePanel(v)}
